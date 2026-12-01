@@ -1,0 +1,134 @@
+// Code your testbench here
+// or browse Examples
+
+class vote_transaction;
+
+    bit [1:0] candidate_id;
+
+    function new(bit [1:0] id);
+        candidate_id = id;
+    endfunction
+
+endclass
+
+
+module tb_electronic_voting;
+
+    logic clk, reset;
+    logic start, finish, vote_valid;
+    logic [1:0] candidate_id;
+
+    logic [7:0] vote_A, vote_B, vote_C, vote_D;
+    logic [1:0] winner_id;
+    logic winner_valid, tie;
+    logic [1:0] state;
+
+    vote_transaction tx;
+
+    electronic_voting_machine DUT (
+        .clk(clk),
+        .reset(reset),
+        .start(start),
+        .finish(finish),
+        .vote_valid(vote_valid),
+        .candidate_id(candidate_id),
+        .vote_A(vote_A),
+        .vote_B(vote_B),
+        .vote_C(vote_C),
+        .vote_D(vote_D),
+        .winner_id(winner_id),
+        .winner_valid(winner_valid),
+        .tie(tie),
+        .state(state)
+    );
+
+    // Clock generation
+    initial clk = 0;
+    always #5 clk = ~clk;
+
+    // Task to cast a vote
+    task automatic cast_vote(input bit [1:0] id);
+
+        tx = new(id);
+
+        @(negedge clk);
+        candidate_id = tx.candidate_id;
+        vote_valid = 1;
+
+        @(negedge clk);
+        vote_valid = 0;
+
+    endtask
+
+    initial begin
+
+        reset = 1;
+        start = 0;
+        finish = 0;
+        vote_valid = 0;
+        candidate_id = 0;
+
+        #12;
+        reset = 0;
+
+        // Start voting
+        @(negedge clk);
+        start = 1;
+
+        @(negedge clk);
+        start = 0;
+
+        // Candidate A receives 2 votes
+        cast_vote(2'b00);
+        cast_vote(2'b00);
+        cast_vote(2'b00);
+
+        // Candidate B receives 1 vote
+        cast_vote(2'b01);
+
+        // Candidate C receives 3 votes
+        cast_vote(2'b10);
+        cast_vote(2'b10);
+             cast_vote(2'b10);
+
+
+        // Candidate D receives 1 vote
+        cast_vote(2'b11);
+
+        // Finish voting
+        @(negedge clk);
+        finish = 1;
+
+        @(negedge clk);
+        finish = 0;
+
+        #1;
+
+        $display("--------------------------------");
+        $display("FINAL VOTING RESULTS");
+        $display("--------------------------------");
+
+        $display("Candidate A = %0d", vote_A);
+        $display("Candidate B = %0d", vote_B);
+        $display("Candidate C = %0d", vote_C);
+        $display("Candidate D = %0d", vote_D);
+if (winner_valid) begin
+    case (winner_id)
+        2'b00: $display("Winner: Candidate A");
+        2'b01: $display("Winner: Candidate B");
+        2'b10: $display("Winner: Candidate C");
+        2'b11: $display("Winner: Candidate D");
+    endcase
+end
+else if (tie)
+    $display("Election Result: TIE");
+else
+    $display("No valid winner");
+
+        $display("--------------------------------");
+
+        $finish;
+
+    end
+
+endmodule

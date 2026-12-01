@@ -1,0 +1,119 @@
+// Code your design here
+
+module electronic_voting_machine (
+    input logic clk,
+    input logic reset,
+    input logic start,
+    input logic finish,
+    input logic vote_valid,
+    input logic [1:0] candidate_id,
+
+    output logic [7:0] vote_A,
+    output logic [7:0] vote_B,
+    output logic [7:0] vote_C,
+    output logic [7:0] vote_D,
+
+    output logic [1:0] winner_id,
+    output logic winner_valid,
+    output logic tie,
+    output logic [1:0] state
+);
+
+    // FSM state encoding
+    localparam IDLE   = 2'b00;
+    localparam VOTING = 2'b01;
+    localparam RESULT = 2'b10;
+
+    logic previous_vote;
+    logic [7:0] max_votes;
+    integer tie_count;
+
+    // FSM and vote counter logic
+    always_ff @(posedge clk or posedge reset) begin
+        if (reset) begin
+            state <= IDLE;
+
+            vote_A <= 0;
+            vote_B <= 0;
+            vote_C <= 0;
+            vote_D <= 0;
+
+            previous_vote <= 0;
+        end
+        else begin
+
+            previous_vote <= vote_valid;
+
+            case (state)
+
+                IDLE: begin
+                    if (start)
+                        state <= VOTING;
+                end
+
+                VOTING: begin
+                    if (finish)
+                        state <= RESULT;
+
+                    else if (vote_valid && !previous_vote) begin
+                        case (candidate_id)
+                            2'b00: vote_A <= vote_A + 1;
+                            2'b01: vote_B <= vote_B + 1;
+                            2'b10: vote_C <= vote_C + 1;
+                            2'b11: vote_D <= vote_D + 1;
+                        endcase
+                    end
+                end
+
+                RESULT: begin
+                    state <= RESULT;
+                end
+
+                default: state <= IDLE;
+
+            endcase
+        end
+    end
+
+    // Winner detection and tie detection
+    always_comb begin
+
+        max_votes = vote_A;
+        winner_id = 2'b00;
+        tie_count = 1;
+
+        if (vote_B > max_votes) begin
+            max_votes = vote_B;
+            winner_id = 2'b01;
+            tie_count = 1;
+        end
+        else if (vote_B == max_votes)
+            tie_count = tie_count + 1;
+
+        if (vote_C > max_votes) begin
+            max_votes = vote_C;
+            winner_id = 2'b10;
+            tie_count = 1;
+        end
+        else if (vote_C == max_votes)
+            tie_count = tie_count + 1;
+
+        if (vote_D > max_votes) begin
+            max_votes = vote_D;
+            winner_id = 2'b11;
+            tie_count = 1;
+        end
+        else if (vote_D == max_votes)
+            tie_count = tie_count + 1;
+
+        winner_valid = (state == RESULT) &&
+                       (max_votes != 0) &&
+                       (tie_count == 1);
+
+        tie = (state == RESULT) &&
+              (max_votes != 0) &&
+              (tie_count > 1);
+
+    end
+
+endmodule
