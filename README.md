@@ -21,4 +21,4 @@ This project is designed to manage student academic records and performance usin
 The project is simulated using EDA Playground.
 
 ## Author
-Your Name
+shreya patil
