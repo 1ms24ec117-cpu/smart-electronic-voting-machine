@@ -1,0 +1,18 @@
+1:--------------------------------
+FINAL VOTING RESULTS
+--------------------------------
+Candidate A = 3
+Candidate B = 1
+Candidate C = 3
+Candidate D = 1
+Election Result: TIE
+
+2:--------------------------------
+FINAL VOTING RESULTS
+--------------------------------
+Candidate A = 2
+Candidate B = 1
+Candidate C = 3
+Candidate D = 1
+Winner: Candidate C
+--------------------------------
